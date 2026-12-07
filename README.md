@@ -2,7 +2,7 @@
 
 A mod for Melvor Idle 2 that shows drop chances the way you like them: as a percent like the game does ("0.13%"), as a rate ("1/750"), or both ("0.13% (1/750)").
 
-It changes the chances in drop tables (monsters, dungeons, chests and other openable items, Thieving, with the loot table headers there), on drop icons, and on the reward icons of the skill pages (Woodcutting, Mining and the others). Pick the style in the **Drop Rate** window, opened from the **Mods** button in the game's top bar (or F1).
+It changes the chances in drop tables (monsters, dungeons, chests and other openable items, Thieving, with the loot table headers there), on drop icons, in the Output table of a skill (such as Ash and Charcoal in Firemaking), and on the reward icons of the skill pages (Woodcutting, Mining and the others). Pick the style in the **Drop Rate** window, opened from the **Mods** button in the game's top bar (or F1).
 
 ![Drop Rate in Both mode: a monster's drop table with chances such as 6.84% (1/15), and Mining and Woodcutting reward icons with 0.30% (1/333) centred over them](docs/nexus-main.png)
 
@@ -25,6 +25,7 @@ The choice is kept in `mods\DropRate\settings.json` and applies at once to every
 
 </details>
 
+<details>
 <summary>Translations</summary>
 
 The mod's own texts can be shown in other languages; item and skill names always come from the game. A language is a file in `lang/` next to the mod, named by its code (`de.json`, `pt-BR.json`). The mod uses the game's language when it has a file for it, and English otherwise. To pick another language, put its code in a file `language.txt` next to the mod, for example `mods\DropRate\language.txt` holding `de`.
@@ -35,6 +36,7 @@ For developers: every text shown in the game goes through `Lang.T("...")`. After
 
 </details>
 
+<details>
 <summary>Build from source</summary>
 
 Needs the game, Melvor Mod Loader and the .NET 10 SDK.
