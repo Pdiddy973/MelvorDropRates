@@ -1,0 +1,35 @@
+name: Translation
+description: Add or fix a language for Drop Rate
+labels: [translation]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Copy [lang/en.json](https://github.com/Pdiddy973/MelvorDropRates/blob/main/lang/en.json), keep every text on the left as it is, and translate the text on the right. Keep `{0}`, `{1}` and the like as they are (you can move them around). Leave out any line you don't want to translate: it shows in English. You can also open a pull request that adds the file to `lang/` instead.
+  - type: input
+    id: language
+    attributes:
+      label: Language
+      description: Its name and code, for example "Deutsch (de)" or "Português do Brasil (pt-BR)". The code becomes the file name.
+    validations:
+      required: true
+  - type: textarea
+    id: file
+    attributes:
+      label: The translated file
+      description: Paste the whole file.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Anything that was hard to translate, or a text that needs more room in the game.
+  - type: checkboxes
+    id: license
+    attributes:
+      label: License
+      options:
+        - label: I agree that this translation is shared under the mod's MIT license.
+          required: true
