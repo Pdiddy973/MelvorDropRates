@@ -85,7 +85,7 @@ public class DropRateMod : IMod
                 if (label is PercentLabel percent) Write(percent);
                 else if (label is DoubleFormattedLabel formatted) Write(formatted);
             }
-            foreach (Label label in _gone) _labels.Remove(label);
+            foreach (Label label in _gone) { _labels.Remove(label); _places.Remove(label); }
             _gone.Clear();
         }
         catch (Exception e) { Once("the drop rates could not be shown: " + e.Message); }
@@ -113,6 +113,11 @@ public class DropRateMod : IMod
                 known = true;
                 if (!ReferenceEquals(chance?.GetValue(owner), node)) continue;
                 if (node is DoubleFormattedLabel formatted) _formats[formatted] = formatted.FormatString;
+                if (owner is InfoIcon or DropItemInfoIcon && node.GetParent() is not Container)
+                {
+                    var icon = (Label)node;
+                    _places[icon] = new Place(icon.OffsetLeft, icon.OffsetRight, icon.HorizontalAlignment);
+                }
                 _labels.Add((Label)node);
                 return;
             }
@@ -123,11 +128,40 @@ public class DropRateMod : IMod
     /// <summary>The game's format of each header ("Common ({0:P2})"), from before the mod changed anything.</summary>
     readonly Dictionary<DoubleFormattedLabel, string> _formats = new();
 
+    /// <summary>An icon's chance label as the scene placed it.</summary>
+    readonly record struct Place(float Left, float Right, HorizontalAlignment Alignment);
+
+    /// <summary>The scene's placement of each icon's chance label.</summary>
+    readonly Dictionary<Label, Place> _places = new();
+
     void Write(PercentLabel label)
     {
         if (label.IsEmpty || label.Value <= 0) return;
         string text = Shown(label.Value, label.Decimals);
         if (label.Text != text) label.Text = text;
+        if (_places.TryGetValue(label, out Place place)) Center(label, place);
+    }
+
+    /// <summary>
+    /// Centres an icon's chance label over the scene's space for it, widened to fit the text; the percent alone keeps
+    /// the scene's placement.
+    /// </summary>
+    void Center(Label label, Place place)
+    {
+        if (_settings.Mode == Mode.Percent)
+        {
+            if (label.OffsetLeft != place.Left) label.OffsetLeft = place.Left;
+            if (label.OffsetRight != place.Right) label.OffsetRight = place.Right;
+            label.HorizontalAlignment = place.Alignment;
+            return;
+        }
+        label.HorizontalAlignment = HorizontalAlignment.Center;
+        float parent = label.GetParentAreaSize().X;
+        float left = label.AnchorLeft * parent + place.Left, right = label.AnchorRight * parent + place.Right;
+        float width = Math.Max(right - left, label.GetMinimumSize().X), middle = (left + right) / 2;
+        float newLeft = middle - width / 2 - label.AnchorLeft * parent, newRight = middle + width / 2 - label.AnchorRight * parent;
+        if (label.OffsetLeft != newLeft) label.OffsetLeft = newLeft;
+        if (label.OffsetRight != newRight) label.OffsetRight = newRight;
     }
 
     /// <summary>A header: the game's text with its percent written the chosen way.</summary>
