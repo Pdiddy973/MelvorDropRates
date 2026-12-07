@@ -5,7 +5,9 @@ using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using GamesByMalcs.Melvor2;
+using GamesByMalcs.Melvor2.Components.CombatLoot;
 using GamesByMalcs.Melvor2.Components.ItemOpening;
+using GamesByMalcs.Melvor2.InfoIcons;
 using GamesByMalcs.Melvor2.Localization;
 using Godot;
 using MelvorModLoader;
@@ -13,7 +15,7 @@ using MelvorModLoader;
 namespace DropRate;
 
 /// <summary>
-/// Shows the drop chances of drop tables, chests, thieving and the like as the game does ("0.13%"), as a rate
+/// Shows the drop chances of drop tables, chests, skill rewards and the like as the game does ("0.13%"), as a rate
 /// ("1/750"), or both ("0.13% (1/750)"). The choice is made in a small window in the Mods menu and kept in
 /// settings.json next to the mod.
 /// </summary>
@@ -28,8 +30,14 @@ public class DropRateMod : IMod
     }
 
     const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
-    static readonly PropertyInfo? s_dropChance = typeof(ItemDropView).GetProperty("DropChance", Private);
-    static readonly PropertyInfo? s_iconChance = typeof(DropItemInfoIcon).GetProperty("ChanceLabel", Private);
+    /// <summary>The game's views that show a drop chance, each with its chance label.</summary>
+    static readonly (Type View, PropertyInfo? Label)[] s_owners =
+    {
+        (typeof(ItemDropView), typeof(ItemDropView).GetProperty("DropChance", Private)),
+        (typeof(CurrencyDropView), typeof(CurrencyDropView).GetProperty("DropChance", Private)),
+        (typeof(DropItemInfoIcon), typeof(DropItemInfoIcon).GetProperty("ChanceLabel", Private)),
+        (typeof(InfoIcon), typeof(InfoIcon).GetProperty("ChanceLabel", Private)),
+    };
 
     ModContext _ctx = null!;
     string _settingsFile = "";
@@ -50,7 +58,8 @@ public class DropRateMod : IMod
         if (!Enum.IsDefined(_settings.Mode)) _settings.Mode = Mode.Both;
         ctx.AddWindow(Lang.T("Drop Rate"), ToggleWindow);
         ctx.Frame += Tick;
-        if (s_dropChance == null || s_iconChance == null) Once("the game's chance labels were not found: drop chances stay as the game shows them");
+        foreach (var (view, label) in s_owners)
+            if (label == null) Once($"{view.Name} has no chance label: its drop chances stay as the game shows them");
     }
 
     void Tick()
@@ -80,23 +89,17 @@ public class DropRateMod : IMod
         foreach (Node child in node.GetChildren(includeInternal: true)) Collect(child);
     }
 
-    /// <summary>Keeps a percent label that is the drop chance of a drop table row or a drop icon.</summary>
+    /// <summary>Keeps a percent label that is the drop chance of a drop table row, a drop icon or a reward icon.</summary>
     void Added(Node node)
     {
         if (node is not PercentLabel label || _labels.Contains(label)) return;
         for (Node? owner = label.GetParent(); owner != null; owner = owner.GetParent())
-        {
-            if (owner is ItemDropView row)
-            {
-                if (ReferenceEquals(s_dropChance?.GetValue(row), label)) _labels.Add(label);
-                return;
-            }
-            if (owner is DropItemInfoIcon icon)
-            {
-                if (ReferenceEquals(s_iconChance?.GetValue(icon), label)) _labels.Add(label);
-                return;
-            }
-        }
+            foreach (var (view, chance) in s_owners)
+                if (view.IsInstanceOfType(owner))
+                {
+                    if (ReferenceEquals(chance?.GetValue(owner), label)) _labels.Add(label);
+                    return;
+                }
     }
 
     void Write(PercentLabel label)

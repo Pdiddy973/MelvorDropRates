@@ -3,7 +3,7 @@ Drop Rate 0.1.0  -  a mod for Melvor Idle 2
 
 Shows drop chances as a percent like the game does ("0.13%"), as a rate ("1/750"), or both
 ("0.13% (1/750)"). It changes the chances in drop tables (monsters, dungeons, chests and other
-openable items, Thieving) and on drop icons. Pick the style in the "Drop Rate" window, opened
+openable items, Thieving), on drop icons and on the reward icons of the skill pages. Pick the style in the "Drop Rate" window, opened
 from the Mods button in the game's top bar (or F1). The choice is kept in settings.json.
 
 REQUIRES

@@ -41,3 +41,19 @@ namespace GamesByMalcs.Melvor2.Components.ItemOpening
         Localization.PercentLabel DropChance => throw null!;
     }
 }
+
+namespace GamesByMalcs.Melvor2.Components.CombatLoot
+{
+    public partial class CurrencyDropView : HBoxContainer
+    {
+        Localization.PercentLabel DropChance => throw null!;
+    }
+}
+
+namespace GamesByMalcs.Melvor2.InfoIcons
+{
+    public partial class InfoIcon : MarginContainer
+    {
+        protected Localization.PercentLabel ChanceLabel => throw null!;
+    }
+}
