@@ -10,6 +10,7 @@ using GamesByMalcs.Melvor2.Components.CombatLoot;
 using GamesByMalcs.Melvor2.Components.ItemOpening;
 using GamesByMalcs.Melvor2.Entities.Thieving;
 using GamesByMalcs.Melvor2.InfoIcons;
+using GamesByMalcs.Melvor2.InfoTables;
 using GamesByMalcs.Melvor2.Localization;
 using Godot;
 using MelvorModLoader;
@@ -39,6 +40,8 @@ public class DropRateMod : IMod
         (typeof(CurrencyDropView), typeof(CurrencyDropView).GetProperty("DropChance", Private)),
         (typeof(DropItemInfoIcon), typeof(DropItemInfoIcon).GetProperty("ChanceLabel", Private)),
         (typeof(InfoIcon), typeof(InfoIcon).GetProperty("ChanceLabel", Private)),
+        (typeof(ProducesItemRow), typeof(ProducesItemRow).GetProperty("Chance", Private)),
+        (typeof(ProducesCurrencyRow), typeof(ProducesCurrencyRow).GetProperty("Chance", Private)),
         (typeof(ViewThievingDropsModal), typeof(ViewThievingDropsModal).GetProperty("CurrencyChanceDoubleLabel", Private)),
         (typeof(ViewThievingDropsModal), typeof(ViewThievingDropsModal).GetProperty("CommonDoubleLabel", Private)),
         (typeof(ViewThievingDropsModal), typeof(ViewThievingDropsModal).GetProperty("RareDoubleLabel", Private)),
@@ -98,8 +101,8 @@ public class DropRateMod : IMod
     }
 
     /// <summary>
-    /// Keeps a label that is a drop chance: of a drop table row, a drop icon, a reward icon, or a loot table's
-    /// header in the Thieving drops window ("Common (15.00%)").
+    /// Keeps a label that is a drop chance: of a drop table row, a drop icon, a reward icon, a chance row of a skill's
+    /// Output table ("Ash 25.00%"), or a loot table's header in the Thieving drops window ("Common (15.00%)").
     /// </summary>
     void Added(Node node)
     {
@@ -112,7 +115,6 @@ public class DropRateMod : IMod
                 if (!view.IsInstanceOfType(owner)) continue;
                 known = true;
                 if (!ReferenceEquals(chance?.GetValue(owner), node)) continue;
-                if (node is DoubleFormattedLabel formatted) _formats[formatted] = formatted.FormatString;
                 if (s_iconOf.TryGetValue(view, out PropertyInfo? image) && image?.GetValue(owner) is Control icon)
                     _spots[(Label)node] = new Spot(icon);
                 _labels.Add((Label)node);
@@ -121,9 +123,6 @@ public class DropRateMod : IMod
             if (known) return;
         }
     }
-
-    /// <summary>The game's format of each header ("Common ({0:P2})"), from before the mod changed anything.</summary>
-    readonly Dictionary<DoubleFormattedLabel, string> _formats = new();
 
     /// <summary>The picture of each icon type, which its chance label is centred over.</summary>
     static readonly Dictionary<Type, PropertyInfo?> s_iconOf = new()
@@ -176,10 +175,11 @@ public class DropRateMod : IMod
         if (Math.Abs(own.Position.X - x) > 0.5f) label.GlobalPosition = new Vector2(x, label.GlobalPosition.Y);
     }
 
-    /// <summary>A header: the game's text with its percent written the chosen way.</summary>
+    /// <summary>A header or an Output row: the game's text with its percent written the chosen way.</summary>
     void Write(DoubleFormattedLabel label)
     {
-        if (label.Value <= 0 || !_formats.TryGetValue(label, out string? format)) return;
+        string format = label.FormatString;
+        if (label.Value <= 0 || string.IsNullOrEmpty(format)) return;
         Match place = s_percentPlace.Match(format);
         if (!place.Success) return;
         int decimals = place.Groups[1].Value == "" ? 2 : int.Parse(place.Groups[1].Value);

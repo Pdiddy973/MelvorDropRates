@@ -3,7 +3,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>DropRate</AssemblyName>
     <RootNamespace>DropRate</RootNamespace>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <Product>Melvor Idle 2 Drop Rate</Product>
     <AssemblyTitle>Drop Rate</AssemblyTitle>
     <Description>Shows drop chances as a percent, as a rate such as 1/1,000, or both (requires Melvor Mod Loader 0.2.0 or newer).</Description>

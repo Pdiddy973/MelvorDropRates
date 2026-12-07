@@ -77,3 +77,16 @@ namespace GamesByMalcs.Melvor2.Entities.Thieving
         Localization.DoubleFormattedLabel RareDoubleLabel => throw null!;
     }
 }
+
+namespace GamesByMalcs.Melvor2.InfoTables
+{
+    public partial class ProducesItemRow : PanelContainer
+    {
+        Localization.DoubleFormattedLabel Chance => throw null!;
+    }
+
+    public partial class ProducesCurrencyRow : PanelContainer
+    {
+        Localization.DoubleFormattedLabel Chance => throw null!;
+    }
+}
