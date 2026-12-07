@@ -24,7 +24,7 @@ LANGUAGES
 The mod's texts follow the game's language when the lang folder has a file for it, and are in
 English otherwise. To pick another language, put its code (de, fr, pt-BR...) in a file
 language.txt in mods\DropRate. To add a language, copy lang\en.json, translate the text on
-the right of each line and send it in: https://github.com/Pdiddy973/MelvorDropRate/issues
+the right of each line and send it in: https://github.com/Pdiddy973/MelvorDropRates/issues
 
 TESTED WITH
 -----------
@@ -33,4 +33,4 @@ Melvor Idle 2 0.11.7-alpha and Melvor Mod Loader 0.3.0.
 This mod was written with the help of Claude, Anthropic's AI assistant, and tested in game by
 Pdiddy973.
 
-Source and license (MIT): https://github.com/Pdiddy973/MelvorDropRate
+Source and license (MIT): https://github.com/Pdiddy973/MelvorDropRates
