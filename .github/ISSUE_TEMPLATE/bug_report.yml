@@ -1,0 +1,45 @@
+name: Bug report
+description: Something in Drop Rate doesn't work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you saw, and what you expected instead. A screenshot helps.
+    validations:
+      required: true
+  - type: input
+    id: mod
+    attributes:
+      label: Drop Rate version
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: game
+    attributes:
+      label: Game version
+      description: Shown on the game's main menu.
+      placeholder: "0.11.7-alpha"
+    validations:
+      required: true
+  - type: input
+    id: loader
+    attributes:
+      label: Melvor Mod Loader version
+      description: The first line of MelvorModLoader.log, for example "Melvor Mod Loader 0.3.0 starting".
+      placeholder: "0.3.0"
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: MelvorModLoader.log
+      description: The file is in the game folder (Steam > right-click Melvor Idle 2 > Manage > Browse local files). Paste it here, or the lines that start with [DropRate].
+      render: text
+  - type: input
+    id: mods
+    attributes:
+      label: Other mods installed
+      description: The folder names in mods\, if any.

@@ -1,0 +1,128 @@
+# Builds the mod against the stand-in assemblies in refs/ on every push and pull request.
+# When a release is published, it also attaches DropRate-<version>.zip to that release and, once the
+# NEXUS_FILE_ID and NEXUS_MOD_ID variables and the NEXUSMODS_API_KEY secret are set, uploads it to Nexus Mods.
+# An empty release description is filled with that version's CHANGELOG.md lines.
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Check translations
+        run: python3 .github/check-lang.py
+
+      - name: Build stand-in game folder
+        run: bash refs/build-refs.sh
+
+      - name: Build mod
+        run: dotnet build DropRate.csproj -c Release -p:GameDir="$PWD/refs/game" -p:OutputPath="$PWD/build/"
+
+      - name: Read version
+        id: version
+        run: echo "version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' DropRate.csproj)" >> "$GITHUB_OUTPUT"
+
+      - name: Check tag matches version
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          # v1.0.0 and V1.0.0 both match 1.0.0.
+          if [ "${TAG#[vV]}" != "$VERSION" ]; then
+            echo "::error::Release tag $TAG does not match <Version> $VERSION in DropRate.csproj (expected v$VERSION)."
+            exit 1
+          fi
+
+      - name: Make zip
+        run: |
+          mkdir -p stage/mods/DropRate/lang dist
+          cp build/DropRate.dll README.txt stage/mods/DropRate/
+          cp lang/*.json stage/mods/DropRate/lang/
+          zip_name="DropRate-${{ steps.version.outputs.version }}.zip"
+          files="$(cd stage && find mods -type f | sort)"
+          (cd stage && printf '%s\n' "$files" | zip -X "../dist/$zip_name" -@)
+          entries="$(unzip -Z1 "dist/$zip_name" | sort | tr '\n' ' ')"
+          expected="$( (printf '%s\n' mods/DropRate/DropRate.dll mods/DropRate/README.txt; for f in lang/*.json; do echo "mods/DropRate/$f"; done) | sort | tr '\n' ' ')"
+          if [ "$entries" != "$expected" ]; then
+            echo "::error::The zip holds something unexpected: $entries"
+            exit 1
+          fi
+          echo "zip_name=$zip_name" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.zip_name }}
+          path: dist/${{ env.zip_name }}
+
+      - name: Attach zip to release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" "dist/$zip_name" --clobber
+
+      - name: Changelog for this version
+        id: notes
+        if: github.event_name == 'release'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          # The "- " lines under "## <version>" in CHANGELOG.md.
+          notes="$(awk -v v="$VERSION" '/^## / { on = ($2 == v) ; next } on && /^- / { sub(/^- /, ""); print }' CHANGELOG.md)"
+          if [ -z "$notes" ]; then
+            echo "::error::CHANGELOG.md has no entries under \"## $VERSION\"."
+            exit 1
+          fi
+          {
+            echo "text<<CHANGELOG_END"
+            echo "$notes"
+            echo "CHANGELOG_END"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Release title from tag
+        if: github.event_name == 'release' && github.event.release.name == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Names an untitled release after its tag, instead of the latest commit message.
+          gh release edit "${{ github.event.release.tag_name }}" --title "${{ github.event.release.tag_name }}"
+
+      - name: Release notes from changelog
+        if: github.event_name == 'release' && github.event.release.body == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: ${{ steps.notes.outputs.text }}
+        run: |
+          # Fills an empty release description with the changelog lines as a list.
+          printf '%s\n' "$NOTES" | sed 's/^/- /' > release-notes.md
+          gh release edit "${{ github.event.release.tag_name }}" --notes-file release-notes.md
+
+      - name: Upload to Nexus Mods
+        if: github.event_name == 'release' && vars.NEXUS_FILE_ID != ''
+        uses: Nexus-Mods/upload-action@98532f7670c27cbecc78fae03fa3e278147827e2 # v1.0.0-beta.11
+        with:
+          api_key: ${{ secrets.NEXUSMODS_API_KEY }}
+          file_id: ${{ vars.NEXUS_FILE_ID }}
+          mod_id: ${{ vars.NEXUS_MOD_ID }}
+          filename: dist/${{ env.zip_name }}
+          version: ${{ steps.version.outputs.version }}
+          display_name: Drop Rate
+          category: main
+          archive_existing_version: true
+          update_mod_version: true
+          changelog: ${{ steps.notes.outputs.text }}

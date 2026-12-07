@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>DropRate</AssemblyName>
+    <RootNamespace>DropRate</RootNamespace>
+    <Version>0.1.0</Version>
+    <Product>Melvor Idle 2 Drop Rate</Product>
+    <AssemblyTitle>Drop Rate</AssemblyTitle>
+    <Description>Shows drop chances as a percent, as a rate such as 1/1,000, or both (requires Melvor Mod Loader 0.2.0 or newer).</Description>
+    <Copyright>Copyright (c) 2026 Pdiddy973. MIT License.</Copyright>
+    <Nullable>enable</Nullable>
+    <DebugType>none</DebugType>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+
+    <!-- Where the game is installed. Another Steam library: dotnet build -p:GameDir="D:\SteamLibrary\steamapps\common\Melvor Idle 2" -->
+    <GameDir Condition="'$(GameDir)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Melvor Idle 2</GameDir>
+
+    <!-- Builds straight into the game: mods\DropRate\DropRate.dll -->
+    <OutputPath Condition="'$(OutputPath)' == ''">$(GameDir)\mods\$(AssemblyName)\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <!-- refs\ holds the stand-in assemblies for building without the game; they are separate projects. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);refs\**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Compile-time only: the running game already has these, so they are never copied or shipped. -->
+    <Reference Include="MelvorModLoader"><HintPath>$(GameDir)\data_MelvorModLoader_windows_x86_64\MelvorModLoader.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="GodotSharp"><HintPath>$(GameDir)\data_GamesByMalcs.Melvor2_windows_x86_64\GodotSharp.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="GamesByMalcs.Melvor2"><HintPath>$(GameDir)\data_GamesByMalcs.Melvor2_windows_x86_64\GamesByMalcs.Melvor2.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The language files go next to the DLL: mods\DropRate\lang\xx.json -->
+    <None Include="lang\*.json" CopyToOutputDirectory="PreserveNewest" LinkBase="lang" />
+  </ItemGroup>
+</Project>
