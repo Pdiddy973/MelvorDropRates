@@ -4,9 +4,11 @@ using System.IO;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using GamesByMalcs.Melvor2;
 using GamesByMalcs.Melvor2.Components.CombatLoot;
 using GamesByMalcs.Melvor2.Components.ItemOpening;
+using GamesByMalcs.Melvor2.Entities.Thieving;
 using GamesByMalcs.Melvor2.InfoIcons;
 using GamesByMalcs.Melvor2.Localization;
 using Godot;
@@ -37,15 +39,19 @@ public class DropRateMod : IMod
         (typeof(CurrencyDropView), typeof(CurrencyDropView).GetProperty("DropChance", Private)),
         (typeof(DropItemInfoIcon), typeof(DropItemInfoIcon).GetProperty("ChanceLabel", Private)),
         (typeof(InfoIcon), typeof(InfoIcon).GetProperty("ChanceLabel", Private)),
+        (typeof(ViewThievingDropsModal), typeof(ViewThievingDropsModal).GetProperty("CurrencyChanceDoubleLabel", Private)),
+        (typeof(ViewThievingDropsModal), typeof(ViewThievingDropsModal).GetProperty("CommonDoubleLabel", Private)),
+        (typeof(ViewThievingDropsModal), typeof(ViewThievingDropsModal).GetProperty("RareDoubleLabel", Private)),
     };
+    static readonly Regex s_percentPlace = new(@"\{0:P(\d*)\}", RegexOptions.CultureInvariant);
 
     ModContext _ctx = null!;
     string _settingsFile = "";
     Settings _settings = new();
     bool _hooked;
     /// <summary>The drop chance labels in the tree.</summary>
-    readonly HashSet<PercentLabel> _labels = new();
-    readonly List<PercentLabel> _gone = new();
+    readonly HashSet<Label> _labels = new();
+    readonly List<Label> _gone = new();
     readonly HashSet<string> _told = new();
     Window? _window;
 
@@ -72,12 +78,14 @@ public class DropRateMod : IMod
                 tree.NodeAdded += Added;
                 Collect(tree.Root);
             }
-            foreach (PercentLabel label in _labels)
+            foreach (Label label in _labels)
             {
                 if (!GodotObject.IsInstanceValid(label) || !label.IsInsideTree()) { _gone.Add(label); continue; }
-                if (label.IsVisibleInTree()) Write(label);
+                if (!label.IsVisibleInTree()) continue;
+                if (label is PercentLabel percent) Write(percent);
+                else if (label is DoubleFormattedLabel formatted) Write(formatted);
             }
-            foreach (PercentLabel label in _gone) _labels.Remove(label);
+            foreach (Label label in _gone) _labels.Remove(label);
             _gone.Clear();
         }
         catch (Exception e) { Once("the drop rates could not be shown: " + e.Message); }
@@ -85,36 +93,73 @@ public class DropRateMod : IMod
 
     void Collect(Node node)
     {
-        if (node is PercentLabel label) Added(label);
+        if (node is PercentLabel or DoubleFormattedLabel) Added(node);
         foreach (Node child in node.GetChildren(includeInternal: true)) Collect(child);
     }
 
-    /// <summary>Keeps a percent label that is the drop chance of a drop table row, a drop icon or a reward icon.</summary>
+    /// <summary>
+    /// Keeps a label that is a drop chance: of a drop table row, a drop icon, a reward icon, or a loot table's
+    /// header in the Thieving drops window ("Common (15.00%)").
+    /// </summary>
     void Added(Node node)
     {
-        if (node is not PercentLabel label || _labels.Contains(label)) return;
-        for (Node? owner = label.GetParent(); owner != null; owner = owner.GetParent())
+        if (node is not (PercentLabel or DoubleFormattedLabel) || _labels.Contains((Label)node)) return;
+        for (Node? owner = node.GetParent(); owner != null; owner = owner.GetParent())
+        {
+            bool known = false;
             foreach (var (view, chance) in s_owners)
-                if (view.IsInstanceOfType(owner))
-                {
-                    if (ReferenceEquals(chance?.GetValue(owner), label)) _labels.Add(label);
-                    return;
-                }
+            {
+                if (!view.IsInstanceOfType(owner)) continue;
+                known = true;
+                if (!ReferenceEquals(chance?.GetValue(owner), node)) continue;
+                if (node is DoubleFormattedLabel formatted) _formats[formatted] = formatted.FormatString;
+                _labels.Add((Label)node);
+                return;
+            }
+            if (known) return;
+        }
     }
+
+    /// <summary>The game's format of each header ("Common ({0:P2})"), from before the mod changed anything.</summary>
+    readonly Dictionary<DoubleFormattedLabel, string> _formats = new();
 
     void Write(PercentLabel label)
     {
         if (label.IsEmpty || label.Value <= 0) return;
-        string percent = label.Value.ToString($"P{label.Decimals}", Locale.Current);
+        string text = Shown(label.Value, label.Decimals);
+        if (label.Text != text) label.Text = text;
+    }
+
+    /// <summary>A header: the game's text with its percent written the chosen way.</summary>
+    void Write(DoubleFormattedLabel label)
+    {
+        if (label.Value <= 0 || !_formats.TryGetValue(label, out string? format)) return;
+        Match place = s_percentPlace.Match(format);
+        if (!place.Success) return;
+        int decimals = place.Groups[1].Value == "" ? 2 : int.Parse(place.Groups[1].Value);
+        string text;
+        try
+        {
+            string before = string.Format(Locale.Current, format[..place.Index], label.Value);
+            string after = string.Format(Locale.Current, format[(place.Index + place.Length)..], label.Value);
+            text = before + Shown(label.Value, decimals) + after;
+        }
+        catch (FormatException) { return; }   // (a format this mod cannot read: the game's text stays)
+        if (label.Text != text) label.Text = text;
+    }
+
+    /// <summary>A chance written the chosen way: "0.13%", "1/750" or "0.13% (1/750)".</summary>
+    string Shown(double chance, int decimals)
+    {
+        string percent = chance.ToString($"P{decimals}", Locale.Current);
         // (a drop icon shows chances under 0.01% as "< 0.01%": the rate reads "< 1/10,000" the same way)
         string rate = string.Format(Lang.T("1/{0}"), Denominator(label.Value));
-        string text = _settings.Mode switch
+        return _settings.Mode switch
         {
             Mode.Rate => rate,
             Mode.Both => string.Format(Lang.T("{0} ({1})"), percent, rate),
             _ => percent,
         };
-        if (label.Text != text) label.Text = text;
     }
 
     /// <summary>The N of "1/N": whole from 10 on ("1/1,000"), with one decimal below ("1/1.3").</summary>

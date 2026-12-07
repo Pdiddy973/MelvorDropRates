@@ -26,6 +26,16 @@ namespace GamesByMalcs.Melvor2.Localization
     {
     }
 
+    public abstract partial class BaseFormattedLabel : BaseLocalizedLabel
+    {
+        public string FormatString => throw null!;
+    }
+
+    public partial class DoubleFormattedLabel : BaseFormattedLabel
+    {
+        public double Value => throw null!;
+    }
+
     public partial class PercentLabel : BaseLocalizedLabel
     {
         public double Value => throw null!;
@@ -55,5 +65,15 @@ namespace GamesByMalcs.Melvor2.InfoIcons
     public partial class InfoIcon : MarginContainer
     {
         protected Localization.PercentLabel ChanceLabel => throw null!;
+    }
+}
+
+namespace GamesByMalcs.Melvor2.Entities.Thieving
+{
+    public partial class ViewThievingDropsModal : PanelContainer
+    {
+        Localization.DoubleFormattedLabel CurrencyChanceDoubleLabel => throw null!;
+        Localization.DoubleFormattedLabel CommonDoubleLabel => throw null!;
+        Localization.DoubleFormattedLabel RareDoubleLabel => throw null!;
     }
 }
