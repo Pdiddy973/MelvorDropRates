@@ -153,7 +153,7 @@ public class DropRateMod : IMod
     {
         string percent = chance.ToString($"P{decimals}", Locale.Current);
         // (a drop icon shows chances under 0.01% as "< 0.01%": the rate reads "< 1/10,000" the same way)
-        string rate = string.Format(Lang.T("1/{0}"), Denominator(label.Value));
+        string rate = string.Format(Lang.T("1/{0}"), Denominator(chance));
         return _settings.Mode switch
         {
             Mode.Rate => rate,
