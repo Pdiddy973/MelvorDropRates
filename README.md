@@ -4,6 +4,8 @@ A mod for Melvor Idle 2 that shows drop chances the way you like them: as a perc
 
 It changes the chances in drop tables (monsters, dungeons, chests and other openable items, Thieving, with the loot table headers there), on drop icons, and on the reward icons of the skill pages (Woodcutting, Mining and the others). Pick the style in the **Drop Rate** window, opened from the **Mods** button in the game's top bar (or F1).
 
+![Drop Rate in Both mode: a monster's drop table with chances such as 6.84% (1/15), and Mining and Woodcutting reward icons with 0.30% (1/333) centred over them](docs/nexus-main.png)
+
 Requires [Melvor Mod Loader](https://github.com/falorfrozen-cmd/MelvorModLoader) 0.2.0 or newer.
 
 ## Install
