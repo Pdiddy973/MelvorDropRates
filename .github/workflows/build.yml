@@ -1,6 +1,6 @@
 # Builds the mod against the stand-in assemblies in refs/ on every push and pull request.
-# When a release is published, it also attaches DropRate-<version>.zip to that release and, once the
-# NEXUS_FILE_ID and NEXUS_MOD_ID variables and the NEXUSMODS_API_KEY secret are set, uploads it to Nexus Mods.
+# When a release is published, it also attaches DropRate-<version>.zip to that release. The mod is deprecated
+# (the game shows drop rates itself since v0.11.9-alpha), so nothing is uploaded to Nexus Mods any more.
 # An empty release description is filled with that version's CHANGELOG.md lines.
 name: Build
 
@@ -111,18 +111,3 @@ jobs:
           # Fills an empty release description with the changelog lines as a list.
           printf '%s\n' "$NOTES" | sed 's/^/- /' > release-notes.md
           gh release edit "${{ github.event.release.tag_name }}" --notes-file release-notes.md
-
-      - name: Upload to Nexus Mods
-        if: github.event_name == 'release' && vars.NEXUS_FILE_ID != ''
-        uses: Nexus-Mods/upload-action@98532f7670c27cbecc78fae03fa3e278147827e2 # v1.0.0-beta.11
-        with:
-          api_key: ${{ secrets.NEXUSMODS_API_KEY }}
-          file_id: ${{ vars.NEXUS_FILE_ID }}
-          mod_id: ${{ vars.NEXUS_MOD_ID }}
-          filename: dist/${{ env.zip_name }}
-          version: ${{ steps.version.outputs.version }}
-          display_name: Drop Rate
-          category: main
-          archive_existing_version: true
-          update_mod_version: true
-          changelog: ${{ steps.notes.outputs.text }}
