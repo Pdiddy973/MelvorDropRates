@@ -1,5 +1,8 @@
 # Drop Rate
 
+> [!WARNING]
+> **Deprecated.** Melvor Idle 2 shows drop rates itself since v0.11.9-alpha, so this mod is no longer needed and gets no more updates. To remove it, delete `mods\DropRate` from the game folder.
+
 A mod for Melvor Idle 2 that shows drop chances the way you like them: as a percent like the game does ("0.13%"), as a rate ("1/750"), or both ("0.13% (1/750)").
 
 It changes the chances in drop tables (monsters, dungeons, chests and other openable items, Thieving, with the loot table headers there), on drop icons, in the Output table of a skill (such as Ash and Charcoal in Firemaking), and on the reward icons of the skill pages (Woodcutting, Mining and the others). Pick the style in the **Drop Rate** window, opened from the **Mods** button in the game's top bar (or F1).
