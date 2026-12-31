@@ -1,23 +1,38 @@
 # Drop Rate
 
-> [!WARNING]
-> **Deprecated.** Melvor Idle 2 shows drop rates itself since v0.11.9-alpha, so this mod is no longer needed and gets no more updates. To remove it, delete `mods\DropRate` from the game folder.
-
-A mod for Melvor Idle 2 that shows drop chances the way you like them: as a percent like the game does ("0.13%"), as a rate ("1/750"), or both ("0.13% (1/750)").
-
-It changes the chances in drop tables (monsters, dungeons, chests and other openable items, Thieving, with the loot table headers there), on drop icons, in the Output table of a skill (such as Ash and Charcoal in Firemaking), and on the reward icons of the skill pages (Woodcutting, Mining and the others). Pick the style in the **Drop Rate** window, opened from the **Mods** button in the game's top bar (or F1).
-
 ![Drop Rate in Both mode: a monster's drop table with chances such as 6.84% (1/15), and Mining and Woodcutting reward icons with 0.30% (1/333) centred over them](docs/nexus-main.png)
 
-Requires [Melvor Mod Loader](https://github.com/falorfrozen-cmd/MelvorModLoader) 0.2.0 or newer.
+> [!WARNING]
+> **Deprecated: this mod is no longer needed.** Melvor Idle 2 shows drop rates itself since v0.11.9-alpha, so this mod gets no more updates.
+
+It showed drop chances as a percent like the game ("0.13%"), as a rate ("1/750"), or both ("0.13% (1/750)").
+
+## Features
+
+- Worked on drop tables (monsters, dungeons, chests and Thieving), drop icons, skill Output tables and skill reward icons.
+- The style was picked in the Drop Rate window (Mods button in the top bar, or F1).
+
+## Notes
+
+- If you still have this mod, you can remove it.
+- The source stays on GitHub for reference.
 
 ## Install
 
-1. Install Melvor Mod Loader.
-2. Download `DropRate-<version>.zip` from [Releases](https://github.com/Pdiddy973/MelvorDropRates/releases).
-3. Extract it into the game folder (Steam > right-click Melvor Idle 2 > Manage > Browse local files). The mod ends up in `mods\DropRate\DropRate.dll`.
+There is no need to install this mod anymore.
 
-To uninstall, delete `mods\DropRate`.
+To uninstall, delete `mods\DropRate` from the game folder (Steam > right-click Melvor Idle 2 > Manage > Browse local files).
+
+## Links
+
+- [Nexus Mods](https://www.nexusmods.com/melvoridle2/mods/102)
+- [Releases](https://github.com/Pdiddy973/MelvorDropRates/releases)
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
+
+## More
 
 <details>
 <summary>How it works</summary>
@@ -72,9 +87,9 @@ The mod reads the game's private drop chance labels. If a game update renames th
 
 </details>
 
-## Made with Claude
+## Credits
 
-This mod was written with the help of Claude, Anthropic's AI assistant, and tested in game by Pdiddy973.
+Thanks to everyone who used it! Made with the help of Claude, Anthropic's AI assistant. Built on Melvor Mod Loader by falorfrozen.
 
 ## License
 

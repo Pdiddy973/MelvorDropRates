@@ -11,12 +11,16 @@ on:
   release:
     types: [published]
 
+# Only the release job may write to the repository.
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      zip_name: ${{ steps.zip.outputs.zip_name }}
     steps:
       - uses: actions/checkout@v7
 
@@ -50,11 +54,14 @@ jobs:
           fi
 
       - name: Make zip
+        id: zip
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           mkdir -p stage/mods/DropRate/lang dist
           cp build/DropRate.dll README.txt stage/mods/DropRate/
           cp lang/*.json stage/mods/DropRate/lang/
-          zip_name="DropRate-${{ steps.version.outputs.version }}.zip"
+          zip_name="DropRate-$VERSION.zip"
           files="$(cd stage && find mods -type f | sort)"
           (cd stage && printf '%s\n' "$files" | zip -X "../dist/$zip_name" -@)
           entries="$(unzip -Z1 "dist/$zip_name" | sort | tr '\n' ' ')"
@@ -63,24 +70,40 @@ jobs:
             echo "::error::The zip holds something unexpected: $entries"
             exit 1
           fi
-          echo "zip_name=$zip_name" >> "$GITHUB_ENV"
+          echo "zip_name=$zip_name" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v7
         with:
-          name: ${{ env.zip_name }}
-          path: dist/${{ env.zip_name }}
+          name: ${{ steps.zip.outputs.zip_name }}
+          path: dist/${{ steps.zip.outputs.zip_name }}
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+      VERSION: ${{ needs.build.outputs.version }}
+      ZIP_NAME: ${{ needs.build.outputs.zip_name }}
+    steps:
+      # (for CHANGELOG.md, and so that gh knows the repository)
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ needs.build.outputs.zip_name }}
+          path: dist
 
       - name: Attach zip to release
-        if: github.event_name == 'release'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.event.release.tag_name }}" "dist/$zip_name" --clobber
+        run: gh release upload "$TAG" "dist/$ZIP_NAME" --clobber
 
       - name: Changelog for this version
         id: notes
-        if: github.event_name == 'release'
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
         run: |
           # The "- " lines under "## <version>" in CHANGELOG.md.
           notes="$(awk -v v="$VERSION" '/^## / { on = ($2 == v) ; next } on && /^- / { sub(/^- /, ""); print }' CHANGELOG.md)"
@@ -95,19 +118,19 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: Release title from tag
-        if: github.event_name == 'release' && github.event.release.name == ''
+        if: github.event.release.name == ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           # Names an untitled release after its tag, instead of the latest commit message.
-          gh release edit "${{ github.event.release.tag_name }}" --title "${{ github.event.release.tag_name }}"
+          gh release edit "$TAG" --title "$TAG"
 
       - name: Release notes from changelog
-        if: github.event_name == 'release' && github.event.release.body == ''
+        if: github.event.release.body == ''
         env:
           GH_TOKEN: ${{ github.token }}
           NOTES: ${{ steps.notes.outputs.text }}
         run: |
           # Fills an empty release description with the changelog lines as a list.
           printf '%s\n' "$NOTES" | sed 's/^/- /' > release-notes.md
-          gh release edit "${{ github.event.release.tag_name }}" --notes-file release-notes.md
+          gh release edit "$TAG" --notes-file release-notes.md
